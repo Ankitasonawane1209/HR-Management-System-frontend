@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:fragment="list">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>InfoCloud HR</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem('infocloud-theme') || 'dark';
+        } catch (e) {}
+    </script>
+
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+</head>
+
+<body>
+
+<header th:replace="~{fragments/navbar :: nav}"></header>
+
+<main>
+
+    <div class="crumb">
+        <a th:href="@{/}">← Back to Team Workspace</a>
+        /
+        <span th:text="${owner}"></span>
+        ·
+        <span th:text="${title}"></span>
+    </div>
+
+    <div class="toast error"
+         role="alert"
+         th:if="${errorMessage}"
+         th:text="${errorMessage}">
+    </div>
+
+    <div class="toast success"
+         role="status"
+         th:if="${successMessage}"
+         th:text="${successMessage}">
+    </div>
+
+    <div class="page-title">
+        <h1 th:text="${title}"></h1>
+
+        <a class="primary"
+           data-editor
+           th:href="@{/{r}/add(r=${route})}">
+            ＋ Add
+            <span th:text="${singular}"></span>
+        </a>
+    </div>
+
+    <nav class="geography-nav"
+         aria-label="Geography tables"
+         th:if="${route == 'locations' or route == 'countries' or route == 'regions'}">
+
+        <a th:href="@{/locations}"
+           th:classappend="${route == 'locations' ? ' selected' : ''}">
+            Locations
+        </a>
+
+        <a th:href="@{/countries}"
+           th:classappend="${route == 'countries' ? ' selected' : ''}">
+            Countries
+        </a>
+
+        <a th:href="@{/regions}"
+           th:classappend="${route == 'regions' ? ' selected' : ''}">
+            Regions
+        </a>
+    </nav>
+
+    <div class="toolbar">
+
+        <form id="searchForm"
+              method="get"
+              th:action="@{/{r}(r=${route})}">
+
+            <input id="search"
+                   name="search"
+                   type="search"
+                   th:value="${search}"
+                   placeholder="Search records…"
+                   aria-label="Search records">
+
+            <input type="hidden"
+                   name="page"
+                   value="0">
+
+            <input type="hidden"
+                   name="size"
+                   th:value="${size}">
+        </form>
+
+        <select id="sort" aria-label="Sort records">
+            <option value="">Sort: Default</option>
+
+            <option th:each="f : ${fields}"
+                    th:value="${f.name}"
+                    th:text="${f.label}">
+            </option>
+        </select>
+
+    </div>
+
+    <div class="empty"
+         th:if="${#lists.isEmpty(rows)}">
+        No records available.
+    </div>
+
+    <div class="table-wrap"
+         th:unless="${#lists.isEmpty(rows)}">
+
+        <table id="records">
+
+            <thead>
+            <tr>
+                <th th:each="f : ${fields}"
+                    th:unless="${route == 'jobs' and f.name == 'maxSalary'}"
+                    th:text="${route == 'jobs' and f.name == 'minSalary'
+                              ? 'Salary band' : f.label}">
+                </th>
+
+                <th>Actions</th>
+            </tr>
+            </thead>
+
+            <tbody>
+
+            <tr th:each="row : ${rows}">
+
+                <td th:each="f : ${fields}"
+                    th:unless="${route == 'jobs' and f.name == 'maxSalary'}"
+                    th:attr="data-field=${f.name},
+                             data-value=${row[f.name]},
+                             data-max-value=${route == 'jobs' and f.name == 'minSalary'
+                             ? row['maxSalary'] : null}">
+
+                    <a class="record-link"
+                       th:if="${f.name == linkField}"
+                       th:href="@{/{r}/detail(r=${route},id=${row['_key']})}">
+
+                        <span th:text="${row[f.name] != null
+                                        ? row[f.name]
+                                        : row['_key']}">
+                        </span>
+                        →
+                    </a>
+
+                    <div th:if="${route == 'jobs' and f.name == 'minSalary'}"
+                         class="salary">
+
+                        <span th:text="${'$' + (row['minSalary'] != null
+                                              ? row['minSalary'] : '—')
+                                       + ' – $' + (row['maxSalary'] != null
+                                              ? row['maxSalary'] : '—')}">
+                        </span>
+
+                        <div class="track">
+                            <i th:attr="data-max=${row['maxSalary']}"></i>
+                        </div>
+                    </div>
+
+                    <span th:unless="${(route == 'jobs' and f.name == 'minSalary')
+                                      or f.name == linkField}"
+                          th:text="${route == 'locations' and f.name == 'countryId'
+                                    ? (row['_country'] != null ? row['_country'] : '—')
+                                    : (row[f.name] != null ? row[f.name] : '—')}">
+                    </span>
+
+                </td>
+
+                <td>
+                    <div class="row-actions">
+
+                        <a class="outline"
+                           data-editor
+                           th:if="${route == 'employees'}"
+                           th:href="@{/employees/update(id=${row['_key']})}">
+                            Update
+                        </a>
+
+                        <a class="outline"
+                           data-editor
+                           th:unless="${route == 'employees'}"
+                           th:href="@{/{r}/update(r=${route},id=${row['_key']})}">
+                            Update
+                        </a>
+
+                        <a class="outline view-record"
+                           th:href="@{/{r}/detail(r=${route},id=${row['_key']})}">
+                            View Record
+                        </a>
+
+                    </div>
+                </td>
+
+            </tr>
+
+            </tbody>
+        </table>
+
+    </div>
+
+    <p id="count"
+       class="muted"
+       th:text="|Showing ${#lists.size(rows)} records|">
+    </p>
+
+    <!-- Employee Pagination -->
+    <nav class="pagination"
+         aria-label="Employee pagination"
+         th:if="${route == 'employees' and totalPages != null and totalPages > 0}">
+
+        <a class="outline"
+           th:if="${currentPage > 0}"
+           th:href="@{/employees(page=${currentPage - 1},size=${size},search=${search})}">
+            Previous
+        </a>
+
+        <span>
+            Page
+            <strong th:text="${currentPage + 1}">1</strong>
+            of
+            <strong th:text="${totalPages}">1</strong>
+            ·
+            <strong th:text="${totalRecords}">0</strong>
+            employees
+        </span>
+
+        <a class="outline"
+           th:if="${currentPage + 1 < totalPages}"
+           th:href="@{/employees(page=${currentPage + 1},size=${size},search=${search})}">
+            Next
+        </a>
+
+    </nav>
+
+</main>
+
+<dialog th:replace="~{fragments/editor-dialog :: dialog}"></dialog>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const searchInput = document.getElementById("search");
+        const searchForm = document.getElementById("searchForm");
+
+        if (!searchInput || !searchForm) return;
+
+        let debounceTimer;
+
+        searchInput.addEventListener("input", function () {
+
+            clearTimeout(debounceTimer);
+
+            debounceTimer = setTimeout(function () {
+
+                searchForm.submit();
+
+            }, 500);
+
+        });
+
+        searchInput.addEventListener("keydown", function (event) {
+
+            if (event.key === "Enter") {
+                clearTimeout(debounceTimer);
+                searchForm.submit();
+            }
+
+        });
+
+    });
+</script>
+
+</body>
+</html>
