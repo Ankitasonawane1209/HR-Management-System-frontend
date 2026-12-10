@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:fragment="list">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>InfoCloud HR</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem('infocloud-theme') || 'dark';
+        } catch (e) {}
+    </script>
+
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+
+    <style>
+        /* EMPLOYEE TOOLBAR */
+
+        #employeeToolbar {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        #employeeToolbar #searchForm {
+            display: flex !important;
+            flex: 0 1 380px !important;
+            width: 380px !important;
+            max-width: 60% !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        #employeeToolbar #searchForm #search {
+            display: block !important;
+            width: 100% !important;
+            max-width: none !important;
+            min-width: 0 !important;
+            height: 46px !important;
+            padding: 12px 13px !important;
+            box-sizing: border-box !important;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+        }
+
+        #employeeToolbar #sort {
+            width: 206px !important;
+            min-width: 0 !important;
+            height: 46px !important;
+            box-sizing: border-box !important;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+        }
+
+        @media (max-width: 600px) {
+            #employeeToolbar {
+                flex-wrap: wrap;
+            }
+
+            #employeeToolbar #searchForm {
+                flex: 1 1 100% !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            #employeeToolbar #sort {
+                width: 100% !important;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+<header th:replace="~{fragments/navbar :: nav}"></header>
+
+<main>
+
+    <!-- BACK NAVIGATION -->
+
+    <div class="crumb">
+
+        <a th:href="@{/}">
+            ← Back to Team Workspace
+        </a>
+
+        /
+
+        <span th:text="${owner}"></span>
+
+        ·
+
+        <span th:text="${title}"></span>
+
+    </div>
+
+    <!-- ERROR MESSAGE -->
+
+    <div class="toast error"
+         role="alert"
+         th:if="${errorMessage}"
+         th:text="${errorMessage}">
+    </div>
+
+    <!-- SUCCESS MESSAGE -->
+
+    <div class="toast success"
+         role="status"
+         th:if="${successMessage}"
+         th:text="${successMessage}">
+    </div>
+
+    <!-- PAGE TITLE -->
+
+    <div class="page-title">
+
+        <h1 th:text="${title}"></h1>
+
+        <a class="primary"
+           data-editor
+           th:href="@{/employees/add}">
+
+            ＋ Add Employee
+
+        </a>
+
+    </div>
+
+    <!-- SEARCH AND SORT TOOLBAR -->
+
+    <div class="toolbar" id="employeeToolbar">
+
+        <form id="searchForm"
+              method="get"
+              th:action="@{/employees}">
+
+            <input id="search"
+                   name="search"
+                   type="search"
+                   th:value="${search}"
+                   placeholder="Search records..."
+                   aria-label="Search employees"
+                   autocomplete="off">
+
+            <input type="hidden"
+                   name="page"
+                   value="0">
+
+            <input type="hidden"
+                   name="size"
+                   th:value="${size}">
+
+        </form>
+
+        <select id="sort"
+                aria-label="Sort employees">
+
+            <option value="">
+                Sort this page: Default
+            </option>
+
+            <option th:each="f : ${fields}"
+                    th:value="${f.name}"
+                    th:text="${f.label}">
+            </option>
+
+        </select>
+
+    </div>
+
+    <!-- EMPTY TABLE MESSAGE -->
+
+    <div class="empty"
+         th:if="${#lists.isEmpty(rows)}">
+
+        No records available.
+
+    </div>
+
+    <!-- EMPLOYEE TABLE -->
+
+    <div class="table-wrap"
+         th:unless="${#lists.isEmpty(rows)}">
+
+        <table id="records">
+
+            <thead>
+
+            <tr>
+
+                <th th:each="f : ${fields}"
+                    th:text="${f.label}">
+                </th>
+
+                <th>Actions</th>
+
+            </tr>
+
+            </thead>
+
+            <tbody>
+
+            <tr th:each="row : ${rows}">
+
+                <td th:each="f : ${fields}"
+                    th:attr="data-field=${f.name},
+                             data-value=${row[f.name]}">
+
+                    <!-- CLICKABLE EMPLOYEE NAME -->
+
+                    <a class="record-link"
+                       th:if="${f.name == linkField}"
+                       th:href="@{/employees/detail(id=${row['_key']})}">
+
+                        <span th:text="${row[f.name] != null
+                                        ? row[f.name]
+                                        : row['_key']}">
+                        </span>
+
+                        →
+
+                    </a>
+
+                    <!-- OTHER EMPLOYEE FIELDS -->
+
+                    <span th:unless="${f.name == linkField}"
+                          th:text="${row[f.name] != null
+                                    ? row[f.name] : '—'}">
+                    </span>
+
+                </td>
+
+                <!-- ROW ACTIONS -->
+
+                <td>
+
+                    <div class="row-actions">
+
+                        <a class="outline"
+                           data-editor
+                           th:href="@{/employees/update(id=${row['_key']})}">
+
+                            Update
+
+                        </a>
+
+                        <a class="outline view-record"
+                           th:href="@{/employees/detail(id=${row['_key']})}">
+
+                            View Record
+
+                        </a>
+
+                    </div>
+
+                </td>
+
+            </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- RECORD COUNT -->
+
+    <p id="count"
+       class="muted"
+       th:text="|Showing ${#lists.size(rows)} records|">
+    </p>
+
+    <!-- PAGINATION -->
+
+    <nav class="pagination"
+         aria-label="Employee pagination"
+         th:if="${totalPages != null and totalPages > 0}">
+
+        <a class="outline"
+           th:if="${currentPage > 0}"
+           th:href="@{/employees(
+                    page=${currentPage - 1},
+                    size=${size},
+                    search=${search})}">
+
+            Previous
+
+        </a>
+
+        <span>
+
+            Page
+
+            <strong th:text="${currentPage + 1}">1</strong>
+
+            of
+
+            <strong th:text="${totalPages}">1</strong>
+
+            ·
+
+            <strong th:text="${totalRecords}">0</strong>
+
+            employees
+
+        </span>
+
+        <a class="outline"
+           th:if="${currentPage + 1 < totalPages}"
+           th:href="@{/employees(
+                    page=${currentPage + 1},
+                    size=${size},
+                    search=${search})}">
+
+            Next
+
+        </a>
+
+    </nav>
+
+</main>
+
+<!-- FLOATING RECORD EDITOR -->
+
+<dialog th:replace="~{fragments/editor-dialog :: dialog}"></dialog>
+
+<!-- FOOTER -->
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<!-- EMPLOYEE SEARCH SCRIPT -->
+
+<script>
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const searchInput = document.getElementById("search");
+        const searchForm = document.getElementById("searchForm");
+
+        if (!searchInput || !searchForm) return;
+
+        let debounceTimer;
+
+        searchInput.addEventListener("input", function () {
+
+            clearTimeout(debounceTimer);
+
+            debounceTimer = setTimeout(function () {
+
+                searchForm.submit();
+
+            }, 500);
+
+        });
+
+        searchForm.addEventListener("submit", function () {
+
+            clearTimeout(debounceTimer);
+
+        });
+
+    });
+
+</script>
+
+</body>
+
+</html>
