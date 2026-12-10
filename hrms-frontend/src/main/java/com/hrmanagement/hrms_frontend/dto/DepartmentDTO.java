@@ -1,0 +1,1 @@
+package com.hrmanagement.frontend.dto; public record DepartmentDTO(java.math.BigDecimal departmentId, String departmentName, java.math.BigDecimal managerId, java.math.BigDecimal locationId) {}
