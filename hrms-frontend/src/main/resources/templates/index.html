@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,initial-scale=1">
+
+    <title>InfoCloud HR</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem('infocloud-theme') || 'dark';
+        } catch (e) {}
+    </script>
+
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+
+</head>
+
+<body class="launcher">
+
+<header th:replace="~{fragments/navbar :: nav}">
+</header>
+
+<main class="home">
+
+    <div class="hero">
+
+        <div class="eyebrow">
+            HUMAN RESOURCES / TEAM WORKSPACE
+        </div>
+
+        <h1>InfoCloud HR Application</h1>
+
+    </div>
+
+    <div class="people">
+
+        <!-- ANKITA -->
+
+        <article class="person">
+
+            <a class="portrait"
+               th:href="@{/employees}"
+               aria-label="Open Employees workspace">
+
+                <img class="photo-day"
+                     th:src="@{/images/day/ankita.jpg}"
+                     alt="Ankita"
+                     decoding="async"/>
+
+                <img class="photo-night"
+                     th:src="@{/images/night/ankita.jpg}"
+                     alt="Ankita"
+                     decoding="async"/>
+
+            </a>
+
+            <h2>Ankita</h2>
+            <p>Employees</p>
+
+        </article>
+
+        <!-- SHREYA -->
+
+        <article class="person">
+
+            <a class="portrait"
+               th:href="@{/departments}"
+               aria-label="Open Departments workspace">
+
+                <img class="photo-day"
+                     th:src="@{/images/day/shreya.jpg}"
+                     alt="Shreya"
+                     decoding="async"/>
+
+                <img class="photo-night"
+                     th:src="@{/images/night/shreya.jpg}"
+                     alt="Shreya"
+                     decoding="async"/>
+
+            </a>
+
+            <h2>Shreya</h2>
+            <p>Departments</p>
+
+        </article>
+
+        <!-- VARUN -->
+
+        <article class="person">
+
+            <a class="portrait"
+               th:href="@{/jobs}"
+               aria-label="Open Jobs workspace">
+
+                <img class="photo-day"
+                     th:src="@{/images/day/varun.jpg}"
+                     alt="Varun"
+                     decoding="async"/>
+
+                <img class="photo-night"
+                     th:src="@{/images/night/varun.jpg}"
+                     alt="Varun"
+                     decoding="async"/>
+
+            </a>
+
+            <h2>Varun</h2>
+            <p>Jobs</p>
+
+        </article>
+
+        <!-- JITENDRA -->
+
+        <article class="person">
+
+            <a class="portrait"
+               th:href="@{/job-history}"
+               aria-label="Open Job History workspace">
+
+                <img class="photo-day"
+                     th:src="@{/images/day/jitendra.jpg}"
+                     alt="Jitendra"
+                     decoding="async"/>
+
+                <img class="photo-night"
+                     th:src="@{/images/night/jitendra.jpg}"
+                     alt="Jitendra"
+                     decoding="async"/>
+
+            </a>
+
+            <h2>Jitendra</h2>
+            <p>Job History</p>
+
+        </article>
+
+        <!-- SHRAVANI -->
+
+        <article class="person">
+
+            <a class="portrait"
+               th:href="@{/locations}"
+               aria-label="Open Locations workspace">
+
+                <img class="photo-day"
+                     th:src="@{/images/day/shravani.jpg}"
+                     alt="Shravani"
+                     decoding="async"/>
+
+                <img class="photo-night"
+                     th:src="@{/images/night/shravani.jpg}"
+                     alt="Shravani"
+                     decoding="async"/>
+
+            </a>
+
+            <h2>Shravani</h2>
+            <p>Locations</p>
+
+        </article>
+
+    </div>
+
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}">
+</footer>
+
+<!-- BAT SWARM CONTROLLER -->
+
+<script th:src="@{/js/bat-swarm.js(v=2)}" defer></script>
+
+</body>
+
+</html>

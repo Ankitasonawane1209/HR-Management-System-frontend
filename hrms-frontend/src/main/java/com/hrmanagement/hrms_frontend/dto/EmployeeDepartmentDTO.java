@@ -1,0 +1,1 @@
+package com.hrmanagement.frontend.dto; public record EmployeeDepartmentDTO(EmployeeDTO employee, DepartmentDTO department) {}
