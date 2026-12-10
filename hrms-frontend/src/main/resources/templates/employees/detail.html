@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:fragment="detail">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>InfoCloud HR</title>
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem('infocloud-theme') || 'dark';
+        } catch(e) {}
+    </script>
+
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+</head>
+
+<body>
+
+<header th:replace="~{fragments/navbar :: nav}"></header>
+
+<main>
+
+    <div class="crumb">
+        <a th:href="@{/}">← Back to Team Workspace</a>
+        /
+        <span th:text="${owner}"></span>
+        ·
+        <span th:text="${title}"></span>
+    </div>
+
+    <div class="toast error"
+         role="alert"
+         th:if="${errorMessage}"
+         th:text="${errorMessage}">
+    </div>
+
+    <div class="toast success"
+         role="status"
+         th:if="${successMessage}"
+         th:text="${successMessage}">
+    </div>
+
+    <div class="page-title">
+        <h1 th:text="|${title} / Details|"></h1>
+
+        <a class="primary"
+           data-editor
+           th:href="@{/{r}/update(r=${route},id=${id})}">
+            Update record
+        </a>
+    </div>
+
+    <a class="muted" th:href="@{/{r}(r=${route})}">
+        ← Back to list
+    </a>
+
+    <!-- EMPLOYEE DETAILS -->
+    <section th:if="${route == 'employees'}">
+        <h2>Employee Information</h2>
+
+        <dl class="details">
+            <div>
+                <dt>Employee ID</dt>
+                <dd th:text="${record['employeeId'] ?: '—'}"></dd>
+            </div>
+
+            <div>
+                <dt>First Name</dt>
+                <dd th:text="${record['firstName'] ?: '—'}"></dd>
+            </div>
+
+            <div>
+                <dt>Last Name</dt>
+                <dd th:text="${record['lastName'] ?: '—'}"></dd>
+            </div>
+
+            <div>
+                <dt>Email</dt>
+                <dd th:text="${record['email'] ?: '—'}"></dd>
+            </div>
+
+            <div>
+                <dt>Phone Number</dt>
+                <dd th:text="${record['phoneNumber'] ?: '—'}"></dd>
+            </div>
+
+            <div>
+                <dt>Hire Date</dt>
+                <dd th:text="${record['hireDate'] ?: '—'}"></dd>
+            </div>
+
+            <div>
+                <dt>Job ID</dt>
+                <dd th:text="${record['jobId'] ?: '—'}"></dd>
+            </div>
+
+            <div>
+                <dt>Salary</dt>
+                <dd th:text="${record['salary'] ?: '—'}"></dd>
+            </div>
+        </dl>
+    </section>
+
+    <!-- DETAILS FOR OTHER ROUTES -->
+    <section th:if="${route != 'employees'}">
+        <h2 th:text="|${title} / Details|"></h2>
+
+        <dl class="details">
+            <div th:each="f : ${fields}">
+                <dt th:text="${f.label}"></dt>
+
+                <dd th:text="${route == 'locations' and f.name == 'countryId'
+                ? record['_country']
+                : (record[f.name] ?: '—')}">
+                </dd>
+            </div>
+        </dl>
+    </section>
+    <!-- DEPARTMENT ASSOCIATION -->
+    <section th:if="${route == 'employees'}">
+
+        <h2>Associated Department</h2>
+
+        <dl class="details">
+
+            <div>
+                <dt>Department Name</dt>
+                <dd th:text="${record['departmentName'] ?: 'No Department Assigned'}"></dd>
+            </div>
+
+            <div>
+                <dt>Department ID</dt>
+                <dd th:text="${record['departmentId'] ?: '—'}"></dd>
+            </div>
+
+        </dl>
+
+    </section>
+
+    <!-- OTHER ASSOCIATIONS -->
+    <section th:if="${route != 'employees'}">
+
+        <h2 th:text="|Associated ${association}|"></h2>
+
+        <div class="table-wrap">
+
+            <table th:unless="${#lists.isEmpty(related)}">
+
+                <thead>
+                <tr>
+                    <th th:each="entry : ${related[0]}"
+                        th:text="${entry.key}">
+                    </th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="item : ${related}">
+                    <td th:each="entry : ${related[0]}"
+                        th:text="${item[entry.key] ?: '—'}">
+                    </td>
+                </tr>
+                </tbody>
+
+            </table>
+
+            <p class="empty"
+               th:if="${#lists.isEmpty(related)}">
+                No linked records.
+            </p>
+
+        </div>
+
+    </section>
+
+</main>
+
+<dialog th:replace="~{fragments/editor-dialog :: dialog}"></dialog>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+</body>
+</html>
