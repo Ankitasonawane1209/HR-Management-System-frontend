@@ -1,0 +1,1 @@
+package com.hrmanagement.frontend.dto; public record JobDTO(String jobId, String jobTitle, java.math.BigDecimal minSalary, java.math.BigDecimal maxSalary) {}
