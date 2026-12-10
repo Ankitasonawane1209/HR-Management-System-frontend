@@ -1,0 +1,660 @@
+package com.hrmanagement.frontend.controller;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Locale;
+
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/departments")
+public class DepartmentController {
+
+    private final RestClient restClient;
+
+    public DepartmentController(RestClient restClient) {
+        this.restClient = restClient;
+    }
+
+    // ==========================================
+    // FIELD CONFIGURATION
+    // ==========================================
+
+    private Map<String, Object> field(
+            String name,
+            String label,
+            String type,
+            boolean required,
+            int limit) {
+
+        return Map.of(
+                "name", name,
+                "label", label,
+                "type", type,
+                "required", required,
+                "limit", limit
+        );
+    }
+
+    // ==========================================
+    // DEPARTMENT MASTER FIELDS
+    // ==========================================
+
+    private List<Map<String, Object>> fields() {
+
+        return List.of(
+                field("departmentName", "Department Name",
+                        "text", true, 30),
+
+                field("managerId", "Manager ID",
+                        "number", false, 100),
+
+                field("locationId", "Location ID",
+                        "number", false, 100)
+        );
+    }
+
+    // ==========================================
+    // ASSOCIATED EMPLOYEE FIELDS
+    // ==========================================
+
+    private List<Map<String, Object>> employeeFields() {
+
+        return List.of(
+                field("firstName", "First Name",
+                        "text", false, 20),
+
+                field("lastName", "Last Name",
+                        "text", false, 25),
+
+                field("email", "Email",
+                        "text", false, 25),
+
+                field("jobId", "Job ID",
+                        "text", false, 10)
+        );
+    }
+
+    // ==========================================
+    // COMMON MODEL ATTRIBUTES
+    // ==========================================
+
+    private void common(Model model) {
+
+        model.addAttribute("owner", "Shreya");
+        model.addAttribute("title", "Departments");
+        model.addAttribute("singular", "Department");
+        model.addAttribute("route", "departments");
+
+        model.addAttribute("fields", fields());
+        model.addAttribute("displayFields", fields());
+        model.addAttribute("relatedFields", employeeFields());
+
+        model.addAttribute("options", Map.of());
+        model.addAttribute("keys", List.of());
+
+        model.addAttribute("linkField", "departmentName");
+        model.addAttribute("association", "Employees");
+    }
+
+    // ==========================================
+    // NORMALIZE DEPARTMENT ID
+    // ==========================================
+
+    private String normalizeId(String id) {
+
+        if (id == null || id.isBlank()
+                || "null".equalsIgnoreCase(id)) {
+
+            throw new IllegalArgumentException(
+                    "Department ID is missing.");
+        }
+
+        return new BigDecimal(id.trim())
+                .stripTrailingZeros()
+                .toPlainString();
+    }
+
+    // ==========================================
+    // DEPARTMENT MASTER TABLE
+    // ==========================================
+
+    @GetMapping
+    public String list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "") String search,
+            Model model) {
+
+        common(model);
+
+        int currentPage = Math.max(0, page);
+        int actualSize = Math.max(1, Math.min(size, 100));
+
+        String searchText = search == null
+                ? ""
+                : search.trim();
+
+        List<Map<String, Object>> rows = new ArrayList<>();
+
+        int totalPages = 0;
+        long totalRecords = 0;
+
+        boolean loaded = false;
+
+        try {
+
+            List<Map<String, Object>> response = restClient.get()
+                    .uri("/departments")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<
+                            List<Map<String, Object>>>() {});
+
+            if (response == null) {
+
+                throw new IllegalStateException(
+                        "Empty Department API response.");
+            }
+
+            List<Map<String, Object>> allDepartments =
+                    new ArrayList<>();
+
+            for (Map<String, Object> item : response) {
+
+                Map<String, Object> row =
+                        new LinkedHashMap<>(item);
+
+                Object departmentId = row.get("departmentId");
+
+                if (departmentId == null) {
+
+                    throw new IllegalStateException(
+                            "Department ID is missing from API.");
+                }
+
+                row.put("_key",
+                        normalizeId(departmentId.toString()));
+
+                String name = String.valueOf(
+                        row.get("departmentName"));
+
+                String managerId = String.valueOf(
+                        row.get("managerId"));
+
+                String locationId = String.valueOf(
+                        row.get("locationId"));
+
+                String searchable = (
+                        name + " " + managerId + " " + locationId
+                ).toLowerCase(Locale.ROOT);
+
+                if (searchText.isBlank()
+                        || searchable.contains(
+                        searchText.toLowerCase(Locale.ROOT))) {
+
+                    allDepartments.add(row);
+                }
+            }
+
+            // NEWEST DEPARTMENT IDS FIRST
+
+            allDepartments.sort(
+                    Comparator.comparing(
+                            (Map<String, Object> row) ->
+                                    new BigDecimal(
+                                            row.get("_key").toString())
+                    ).reversed()
+            );
+
+            // PAGINATION
+
+            totalRecords = allDepartments.size();
+
+            totalPages = (int) Math.ceil(
+                    (double) totalRecords / actualSize);
+
+            currentPage = Math.min(
+                    currentPage,
+                    Math.max(0, totalPages - 1));
+
+            int start = currentPage * actualSize;
+
+            int end = Math.min(
+                    start + actualSize,
+                    allDepartments.size());
+
+            rows.addAll(
+                    allDepartments.subList(start, end));
+
+            loaded = true;
+
+            System.out.println(
+                    "[DEPARTMENTS] Total Records: " + totalRecords);
+
+        } catch (Exception ex) {
+
+            ex.printStackTrace();
+
+            rows.clear();
+
+            model.addAttribute(
+                    "errorMessage",
+                    "Unable to load Departments.");
+        }
+
+        // ==========================================
+        // PAGINATION ATTRIBUTES
+        // ==========================================
+
+        model.addAttribute("rows", rows);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("totalRecords", totalRecords);
+        model.addAttribute("size", actualSize);
+        model.addAttribute("search", searchText);
+
+        model.addAttribute("pageLoaded", loaded);
+        model.addAttribute("pageNumber", currentPage);
+        model.addAttribute("pageSize", actualSize);
+        model.addAttribute("totalElements", totalRecords);
+
+        model.addAttribute(
+                "hasPrevious",
+                currentPage > 0);
+
+        model.addAttribute(
+                "hasNext",
+                currentPage + 1 < totalPages);
+
+        model.addAttribute(
+                "firstRecord",
+                rows.isEmpty()
+                        ? 0
+                        : (long) currentPage * actualSize + 1);
+
+        model.addAttribute(
+                "lastRecord",
+                rows.isEmpty()
+                        ? 0
+                        : (long) currentPage * actualSize
+                        + rows.size());
+
+        List<Integer> pageLinks = new ArrayList<>();
+
+        for (int i = Math.max(0, currentPage - 2);
+             i <= Math.min(totalPages - 1, currentPage + 2);
+             i++) {
+
+            pageLinks.add(i);
+        }
+
+        model.addAttribute("pageLinks", pageLinks);
+
+        model.addAttribute(
+                "pageSizes",
+                List.of(10, 20, 50, 100));
+
+        return "departments/list";
+    }
+
+    // ==========================================
+    // COMMON FLOATING EDITOR
+    // ==========================================
+
+    private String editor(
+            Model model,
+            String id,
+            Map<String, Object> record,
+            boolean modal) {
+
+        common(model);
+
+        model.addAttribute("id", id == null ? "" : id);
+        model.addAttribute("record", record);
+
+        return modal
+                ? "fragments/editor :: editor"
+                : "departments/form";
+    }
+
+    // ==========================================
+    // ADD DEPARTMENT
+    // ==========================================
+
+    @GetMapping("/add")
+    public String addForm(
+            Model model,
+            @RequestHeader(
+                    value = "X-InfoCloud-Modal",
+                    defaultValue = "false") boolean modal) {
+
+        return editor(
+                model,
+                "",
+                new LinkedHashMap<>(),
+                modal);
+    }
+
+    // ==========================================
+    // UPDATE DEPARTMENT
+    // ==========================================
+
+    @GetMapping("/update")
+    public String updateForm(
+            @RequestParam(value = "id", required = false) String id,
+            Model model,
+            RedirectAttributes redirect,
+            @RequestHeader(
+                    value = "X-InfoCloud-Modal",
+                    defaultValue = "false") boolean modal) {
+
+        try {
+
+            String departmentId = normalizeId(id);
+
+            Map<String, Object> department = restClient.get()
+                    .uri("/departments/{id}", departmentId)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<
+                            Map<String, Object>>() {});
+
+            if (department == null || department.isEmpty()) {
+
+                throw new IllegalStateException(
+                        "Department not found.");
+            }
+
+            return editor(
+                    model,
+                    departmentId,
+                    department,
+                    modal);
+
+        } catch (Exception ex) {
+
+            ex.printStackTrace();
+
+            redirect.addFlashAttribute(
+                    "errorMessage",
+                    "Unable to load Department.");
+
+            return "redirect:/departments";
+        }
+    }
+
+    // ==========================================
+    // DEPARTMENT - EMPLOYEE ASSOCIATION
+    // ==========================================
+
+    @GetMapping("/detail")
+    public String detail(
+            @RequestParam(value = "id", required = false) String id,
+            Model model) {
+
+        common(model);
+
+        Map<String, Object> department =
+                new LinkedHashMap<>();
+
+        model.addAttribute("record", department);
+        model.addAttribute("related", List.of());
+        model.addAttribute("id", id == null ? "" : id);
+
+        final String departmentId;
+
+        try {
+
+            departmentId = normalizeId(id);
+
+        } catch (Exception ex) {
+
+            model.addAttribute(
+                    "relationMessage",
+                    "Invalid Department ID.");
+
+            return "departments/detail";
+        }
+
+        // FETCH SELECTED DEPARTMENT
+
+        try {
+
+            Map<String, Object> response = restClient.get()
+                    .uri("/departments/{id}", departmentId)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<
+                            Map<String, Object>>() {});
+
+            if (response != null) {
+
+                department.putAll(response);
+            }
+
+        } catch (Exception ex) {
+
+            ex.printStackTrace();
+        }
+
+        // FETCH ASSOCIATED EMPLOYEES
+
+        try {
+
+            Map<String, Object> response = restClient.get()
+                    .uri("/departments/{id}/employees",
+                            departmentId)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<
+                            Map<String, Object>>() {});
+
+            if (response == null) {
+
+                throw new IllegalStateException(
+                        "Empty Department Employee API response.");
+            }
+
+            if (response.get("departmentName") != null) {
+
+                department.put(
+                        "departmentName",
+                        response.get("departmentName"));
+            }
+
+            Object employees = response.get("employees");
+
+            if (!(employees instanceof List<?> records)) {
+
+                throw new IllegalStateException(
+                        "Employee records are missing.");
+            }
+
+            List<Map<String, Object>> related =
+                    new ArrayList<>();
+
+            for (Object item : records) {
+
+                if (item instanceof Map<?, ?> employee) {
+
+                    Map<String, Object> row =
+                            new LinkedHashMap<>();
+
+                    employee.forEach((key, value) ->
+                            row.put(String.valueOf(key), value));
+
+                    related.add(row);
+                }
+            }
+
+            model.addAttribute("record", department);
+            model.addAttribute("related", related);
+            model.addAttribute("relatedFields", employeeFields());
+
+            System.out.println("==============================");
+
+            System.out.println(
+                    "[DEPARTMENTS] Selected ID: " + departmentId);
+
+            System.out.println(
+                    "[DEPARTMENTS] Linked Employees: "
+                            + related.size());
+
+            System.out.println("==============================");
+
+        } catch (Exception ex) {
+
+            ex.printStackTrace();
+
+            model.addAttribute(
+                    "relationMessage",
+                    "Unable to load associated Employees.");
+        }
+
+        return "departments/detail";
+    }
+
+    // ==========================================
+    // VALIDATE OPTIONAL NUMERIC ID
+    // ==========================================
+
+    private BigDecimal optionalNumber(String value) {
+
+        if (value == null || value.isBlank()) {
+
+            return null;
+        }
+
+        BigDecimal number = new BigDecimal(value.trim());
+
+        if (number.signum() < 0
+                || number.stripTrailingZeros().scale() > 0) {
+
+            throw new IllegalArgumentException(
+                    "IDs must be non-negative whole numbers.");
+        }
+
+        return number;
+    }
+
+    // ==========================================
+    // SAVE / UPDATE DEPARTMENT
+    // ==========================================
+
+    @PostMapping("/save")
+    public String save(
+            @RequestParam Map<String, String> form,
+            Model model,
+            RedirectAttributes redirect,
+            @RequestHeader(
+                    value = "X-InfoCloud-Modal",
+                    defaultValue = "false") boolean modal) {
+
+        common(model);
+
+        String id = form.getOrDefault("_id", "");
+
+        Map<String, Object> department =
+                new LinkedHashMap<>();
+
+        department.put(
+                "departmentName",
+                form.get("departmentName"));
+
+        department.put(
+                "managerId",
+                form.get("managerId"));
+
+        department.put(
+                "locationId",
+                form.get("locationId"));
+
+        try {
+
+            String name = form
+                    .getOrDefault("departmentName", "")
+                    .trim();
+
+            if (name.isEmpty()) {
+
+                throw new IllegalArgumentException(
+                        "Department Name is required.");
+            }
+
+            if (name.length() > 30) {
+
+                throw new IllegalArgumentException(
+                        "Department Name cannot exceed 30 characters.");
+            }
+
+            department.put("departmentName", name);
+
+            department.put(
+                    "managerId",
+                    optionalNumber(form.get("managerId")));
+
+            department.put(
+                    "locationId",
+                    optionalNumber(form.get("locationId")));
+
+            // CREATE DEPARTMENT
+
+            if (id.isBlank()) {
+
+                restClient.post()
+                        .uri("/departments")
+                        .body(department)
+                        .retrieve()
+                        .toBodilessEntity();
+
+            } else {
+
+                // UPDATE DEPARTMENT
+
+                String departmentId = normalizeId(id);
+
+                restClient.put()
+                        .uri("/departments/{id}", departmentId)
+                        .body(department)
+                        .retrieve()
+                        .toBodilessEntity();
+            }
+
+            // SUCCESSFUL MODAL SAVE
+
+            if (modal) {
+
+                return "fragments/editor :: saved";
+            }
+
+            redirect.addFlashAttribute(
+                    "successMessage",
+                    "Department saved successfully.");
+
+            return "redirect:/departments?page=0";
+
+        } catch (Exception ex) {
+
+            ex.printStackTrace();
+
+            model.addAttribute(
+                    "errorMessage",
+                    ex instanceof IllegalArgumentException
+                            ? ex.getMessage()
+                            : "Unable to save Department. "
+                            + "Check Manager ID and Location ID.");
+
+            return editor(
+                    model,
+                    id,
+                    department,
+                    modal);
+        }
+    }
+}
