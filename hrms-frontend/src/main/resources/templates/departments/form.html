@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="utf-8">
+    <title>InfoCloud HR</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/theme.css}">
+
+    <script>
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem('infocloud-theme') || 'dark';
+        } catch(e) {}
+    </script>
+</head>
+
+<body>
+
+<header th:replace="~{fragments/navbar :: nav}"></header>
+
+<main>
+    <section th:replace="~{fragments/editor :: editor}"></section>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+</body>
+</html>
